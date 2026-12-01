@@ -1,0 +1,94 @@
+--!importall
+-- this short runner was generated with ai bcuz im too lazy to make it
+-- all of the solutions are made by me without ai
+
+-- Runs a solution from runner/<year>/<day>.nyk and prints (and optionally submits) its answers.
+--
+-- A solution returns its answers as a table: `return { part1, part2 }`
+-- (a single value counts as part 1; `require` only keeps the first return value).
+--
+--   neyuki run init.nyk            -- today's puzzle
+--   neyuki run init.nyk 1          -- day 1 of the current event
+--   neyuki run init.nyk 1 -y 2025  -- another year
+--   neyuki run init.nyk 1 -s       -- submit every answer
+--   neyuki run init.nyk 1 -s -p 2  -- submit only part 2
+local cli = require("@pkg/janis/cli")
+local aoc = require("@pkg/janis/aoc")
+local style = cli.style
+
+local now = os.date("*t")
+local currentYear = now.month == 12 and now.year or now.year - 1
+
+local function solutionPath(year: number, day: number): string
+    return `runner/{year}/{day}.nyk`
+end
+
+local function availableDays(year: number): {number}
+    local days = {}
+    for day = 1, 25 do
+        if fs.isFile(solutionPath(year, day)) then table.insert(days, day) end
+    end
+    return days
+end
+
+local function run(o)
+    local year = o.year
+    local day = o.day
+    if day == nil then
+        if now.month == 12 and now.day <= 25 and year == now.year then
+            day = now.day
+        else
+            local days = availableDays(year)
+            if #days == 0 then cli.fail(`no solutions in runner/{year}/`) end
+            day = days[#days]
+        end
+    end
+
+    local path = solutionPath(year, day)
+    if not fs.isFile(path) then
+        local days = availableDays(year)
+        local have = #days > 0 and table.concat(days, ", ") or "none"
+        cli.fail(`{path} doesn't exist (solved days for {year}: {have})`)
+    end
+
+    print(style.bold(`Day {day}, {year}`) .. style.gray(`  ({path})`))
+
+    local start = os.clock()
+    local ok, result = try(require, `./runner/{year}/{day}`)
+    local ms = (os.clock() - start) * 1000
+    if not ok then cli.fail(tostring(result)) end
+
+    local answers = type(result) == "table" and result or { result }
+    if #answers == 0 then
+        cli.fail(`{path} returned nothing, end it with: return \{ part1, part2 \}`)
+    end
+
+    for part, answer in answers do
+        print(`  part {part}: {style.green(tostring(answer))}`)
+        if o.submit and (o.part == nil or o.part == part) then
+            local correct, message = aoc.submit(part, answer, day, year)
+            local mark = correct == true and style.green("✓")
+                or correct == false and style.red("✗")
+                or style.yellow("·")
+            print(`    {mark} {message}`)
+        end
+    end
+    print(style.gray(string.format("  %.2f ms (including input loading)", ms)))
+end
+
+local app = cli.new({
+    name = "aoc",
+    version = "0.1.0",
+    description = "Runs Advent of Code solutions from runner/<year>/<day>.nyk.",
+    flags = {
+        { "year", short = "y", type = "int", default = currentYear, help = "Event year" },
+        { "submit", short = "s", help = "Submit the answers" },
+        { "part", short = "p", type = "int", choices = { 1, 2 }, help = "Only submit this part" },
+    },
+    args = {
+        { "day", type = "int", help = "Day to run (default: today, else the latest solved day)" },
+    },
+    run = run,
+})
+
+app:run()

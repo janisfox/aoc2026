@@ -1,9 +1,9 @@
 --!importall
-local loaded = fs.read("input")
---loaded = string.gsub(loaded, " ", "")
-local data = string.split(loaded, "\n")
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(1, 2026)
+
 local counter = {}
-for i, x in data do
+for i, x in input:lines() do
     local val = string.gsub(x, " ", "")
     if val ~= "" then
         local n = int(val)
@@ -26,8 +26,7 @@ end)
 
 local s1, s2 = sorted[1].n, sorted[#sorted].n
 for i = 1, 2 do
-    s1 *= sorted[i].n
+    s1 *= sorted[i+1].n
     s2 *= sorted[#sorted-i].n
 end
-print("part1:",s1)
-print("part2",s2)
+return { s1, s2 }
