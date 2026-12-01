@@ -1,0 +1,31 @@
+--!importall
+local loaded = fs.read("input")
+--loaded = string.gsub(loaded, " ", "")
+local data = string.split(loaded, "\n")
+local counter = {}
+for i, x in data do
+    local val = string.gsub(x, " ", "")
+    if val ~= "" then
+        local n = int(val)
+        if not counter[n] then
+            counter[n] = 0
+        end
+        counter[n]++
+    end
+end
+local sorted = {}
+for n, count in counter do
+    table.insert(sorted, { n = n, count = count })
+end
+table.sort(sorted, function(a, b)
+    if a.count ~= b.count then
+        return a.count > b.count
+    end
+    return a.n > b.n
+end)
+
+for _, entry in sorted do
+    print(entry.n, entry.count)
+end
+print("===================")
+print(sorted[1].n*sorted[2].n*sorted[3].n)
