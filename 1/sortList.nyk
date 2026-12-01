@@ -24,8 +24,10 @@ table.sort(sorted, function(a, b)
     return a.n > b.n
 end)
 
-for _, entry in sorted do
-    print(entry.n, entry.count)
+local s1, s2 = sorted[1].n, sorted[#sorted].n
+for i = 1, 2 do
+    s1 *= sorted[i].n
+    s2 *= sorted[#sorted-i].n
 end
-print("===================")
-print(sorted[1].n*sorted[2].n*sorted[3].n)
+print("part1:",s1)
+print("part2",s2)
