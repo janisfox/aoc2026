@@ -1,0 +1,37 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(2, 2026)
+
+-- index 1 is r, 2 o, etc.
+local translation = {"r", "o", "y", "g", "b", "v"}
+
+local function getTraveled(t): number
+    local at = 1
+    local traveled = 0
+    for _, x in t do
+        local i = table.find(translation, x)
+        if not i then continue end
+
+        local distance = (i - at) % 6
+        if distance == 0 then distance = 6 end
+
+        traveled += distance
+        at = i
+    end
+    return traveled
+end
+
+local _sorted = {}
+local sorted = {}
+for _, x in string.split(input.text, "") do
+    table.insert(_sorted, {i = table.find(translation, x), s = x})
+end
+local ranking = {1, 6, 5, 4, 3, 2}
+table.sort(_sorted, function(a, b)
+    return table.find(ranking, a.i) < table.find(ranking, b.i)
+end)
+for x, y in _sorted do
+    sorted[x] = y.s
+end
+
+return {getTraveled(string.split(input.text, "")), getTraveled(sorted)}
