@@ -58,21 +58,28 @@ for _, t in string.split(input.text, "") do
     end
 end
 
-local count = 0
+local function count(rotated: boolean)
+    local count = 0
 
-for y = 1, yLen do
-    for a = 1, xLen do
-        if not tree.get(a, y) then continue end
+    for y = 1, yLen do
+        for x = 1, xLen do
+            if not tree.get(x, y) then continue end
 
-        for b = a + 1, xLen do
-            if not tree.get(b, y) then continue end
+            local maxDy = rotated and yLen - y or 0
 
-            local d = b - a
-            if tree.get(a, y+d) and tree.get(b, y+d) then
-                count++
+            for dy = 0, maxDy do
+                for dx = 1, xLen - x do
+                    if not tree.get(x+dx, y+dy) then continue end
+                    if not tree.get(x+dx-dy, y+dy+dx) then continue end
+                    if tree.get(x-dy, y+dx) then
+                        count++
+                    end
+                end
             end
         end
     end
+
+    return count
 end
 
-return {count, 0}
+return {count(false), count(true)}
