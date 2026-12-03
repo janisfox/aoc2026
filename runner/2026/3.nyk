@@ -1,0 +1,78 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(3, 2026)
+
+local xLen = {a=false,b=0}
+local yLen = 1
+for x, t in string.split(input.text, "") do
+    if t == "\n" then
+        xLen.a = true
+        yLen++
+    elseif t ~= "" and not xLen.a then
+        xLen.b++
+    end
+end
+xLen = xLen.b
+
+export type tree = {
+    x: int, y: int
+}
+local tree = {}
+tree._data = {}
+tree._ySorted = {}
+function tree.hash(x: int, y: int)
+    return `{x}/{y}`
+end
+function tree.new(x: int, y: int)
+    tree._data[tree.hash(x, y)] = {
+        x = x,
+        y = y,
+    }
+    if not tree._ySorted[y] then
+        tree._ySorted[y] = {}
+    end
+    table.insert(tree._ySorted[y], {
+        x = x, y = y
+    })
+end
+function tree.list() : {tree}
+    return tree._data
+end
+function tree.get(x: int, y: int): tree
+    return tree._data[tree.hash(x, y)]
+end
+
+local _x = 0
+local _y = 1
+for _, t in string.split(input.text, "") do
+    if t == "\n" then
+        _x = 0
+        _y++
+        continue
+    elseif table.find({".", "#"}, t) then
+        _x++
+    end
+
+    if t == "#" then
+        tree.new(_x, _y)
+    end
+end
+
+local count = 0
+
+for y = 1, yLen do
+    for a = 1, xLen do
+        if not tree.get(a, y) then continue end
+
+        for b = a + 1, xLen do
+            if not tree.get(b, y) then continue end
+
+            local d = b - a
+            if tree.get(a, y+d) and tree.get(b, y+d) then
+                count++
+            end
+        end
+    end
+end
+
+return {count, 0}
