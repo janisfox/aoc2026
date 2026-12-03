@@ -2,84 +2,52 @@
 local aoc = require("@pkg/janis/aoc")
 local input = aoc.input(3, 2026)
 
-local xLen = {a=false,b=0}
-local yLen = 1
-for x, t in string.split(input.text, "") do
-    if t == "\n" then
-        xLen.a = true
-        yLen++
-    elseif t ~= "" and not xLen.a then
-        xLen.b++
-    end
-end
-xLen = xLen.b
+local grid: {{boolean}} = {}
+local xLen, yLen = 0, 0
 
-export type tree = {
-    x: int, y: int
-}
-local tree = {}
-tree._data = {}
-tree._ySorted = {}
-function tree.hash(x: int, y: int)
-    return `{x}/{y}`
-end
-function tree.new(x: int, y: int)
-    tree._data[tree.hash(x, y)] = {
-        x = x,
-        y = y,
-    }
-    if not tree._ySorted[y] then
-        tree._ySorted[y] = {}
-    end
-    table.insert(tree._ySorted[y], {
-        x = x, y = y
-    })
-end
-function tree.list() : {tree}
-    return tree._data
-end
-function tree.get(x: int, y: int): tree
-    return tree._data[tree.hash(x, y)]
-end
-
-local _x = 0
-local _y = 1
+local px, py = 0, 1
 for _, t in string.split(input.text, "") do
     if t == "\n" then
-        _x = 0
-        _y++
-        continue
-    elseif table.find({".", "#"}, t) then
-        _x++
-    end
-
-    if t == "#" then
-        tree.new(_x, _y)
+        px = 0
+        py++
+    elseif t == "#" or t == "." then
+        px++
+        if not grid[py] then
+            grid[py] = {}
+            yLen = py
+        end
+        grid[py][px] = t == "#"
+        if px > xLen then xLen = px end
     end
 end
 
-local function count(rotated: boolean)
-    local count = 0
+local function count(rotated: boolean): int
+    local total = 0
 
     for y = 1, yLen do
+        local row = grid[y]
         for x = 1, xLen do
-            if not tree.get(x, y) then continue end
+            if not row[x] then continue end
 
-            local maxDy = rotated and yLen - y or 0
+            local maxDy = rotated and math.min(yLen - y, x - 1) or 0
 
             for dy = 0, maxDy do
-                for dx = 1, xLen - x do
-                    if not tree.get(x+dx, y+dy) then continue end
-                    if not tree.get(x+dx-dy, y+dy+dx) then continue end
-                    if tree.get(x-dy, y+dx) then
-                        count++
+                local row2 = grid[y + dy]
+                local maxDx = math.min(xLen - x, yLen - y - dy)
+
+                for dx = 1, maxDx do
+                    if row2[x + dx]
+                        and grid[y + dy + dx][x + dx - dy]
+                        and grid[y + dx][x - dy]
+                    then
+                        total++
                     end
                 end
             end
         end
     end
 
-    return count
+    return total
 end
 
 return {count(false), count(true)}
