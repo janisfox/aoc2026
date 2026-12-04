@@ -33,4 +33,6 @@ for _, code in input:lines() do
     sum += k
 end
 
-return sum
+local p2 = string.gsub(input.text, "\n", "")
+
+return {sum, shortest(p2)}
