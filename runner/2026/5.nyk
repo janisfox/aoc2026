@@ -2,66 +2,72 @@
 local aoc = require("@pkg/janis/aoc")
 local input = aoc.input(5, 2026)
 
-local function toOct(n)
-	if n == 0 then return 0 end
-	local digits = ""
-	while n > 0 do
-		digits = tostring(n % 8) .. digits
-		n //= 8
-	end
-	return int(digits)
-end
-
-local function press(v, b: string)
-	local s = tostring(v)
-
+local function parse(b: string)
 	if b == "oct" then
-		return toOct(v)
+		return function(v)
+			local r, place = 0, 1
+			while v > 0 do
+				r += (v % 8) * place
+				place *= 10
+				v //= 8
+			end
+			return r
+		end
 	elseif b == "bksp" then
-		return #s <= 1 and 0 or int(string.sub(s, 1, -2))
+		return function(v) return v // 10 end
 	end
 
 	local op = string.sub(b, 1, 1)
 	if op == "*" then
-		return v * int(string.sub(b, 2))
+		local a = int(string.sub(b, 2))
+		return function(v) return v * a end
 	elseif op == "/" then
-		return v // int(string.sub(b, 2))
+		local a = int(string.sub(b, 2))
+		return function(v) return v // a end
 	end
 
 	local from, to = string.match(b, "^(%d+)%->(%d*)$")
 	if from then
-		local r = string.gsub(s, from, to)
-		return r == "" and 0 or int(r)
+		return function(v)
+			local r = string.gsub(tostring(v), from, to)
+			return r == "" and 0 or int(r)
+		end
 	end
 
-	return v == 0 and int(b) or int(s .. b)
+	local a = int(b)
+	local pow = 1
+	for _ = 1, #b do pow *= 10 end
+	return function(v) return v * pow + a end
 end
 
 local buttons = {}
 for b in string.gmatch(input.text, "%[(.-)%]") do
-	table.insert(buttons, b)
+	table.insert(buttons, parse(b))
 end
 
-local seen = { [0] = true }
-local layer = { 0 }
-for _ = 1, 3 do
-	local nextLayer = {}
-	for _, v in layer do
-		for _, b in buttons do
-			local r = press(v, b)
-			if not seen[r] then
-				seen[r] = true
-				table.insert(nextLayer, r)
+local function calc(max: int?, cap: int?)
+	local seen = { [0] = true }
+	local layer = { 0 }
+	local total = 0
+	local presses = 0
+
+	while #layer > 0 and (max == nil or presses < max) do
+		presses += 1
+		local nextLayer = {}
+		for _, v in layer do
+			for _, f in buttons do
+				local r = f(v)
+				if (cap == nil or r <= cap) and not seen[r] then
+					seen[r] = true
+					total += r
+					table.insert(nextLayer, r)
+				end
 			end
 		end
+		layer = nextLayer
 	end
-	layer = nextLayer
+
+	return total
 end
 
-local total = 0
-for v, _ in seen do
-	total += v
-end
-
-print(total)
-return total
+return { calc(3), calc(nil, 9999) }
