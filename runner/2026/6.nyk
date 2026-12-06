@@ -1,0 +1,209 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(6, 2026)
+
+local grid = {}
+grid.cache = {}
+
+local function addEdge(a, b)
+	grid.cache[a] = grid.cache[a] or {}
+	grid.cache[b] = grid.cache[b] or {}
+
+	if not table.find(grid.cache[a], b) then
+		table.insert(grid.cache[a], b)
+	end
+	if not table.find(grid.cache[b], a) then
+		table.insert(grid.cache[b], a)
+	end
+end
+
+function grid.connect(n, ...)
+	for _, x in { ... } do
+		addEdge(n, x)
+	end
+end
+
+local function sharedUnplacedNeighbor(a, b, placed)
+	local setA = {}
+	for _, n in grid.cache[a] or {} do
+		if not placed[n] then
+			setA[n] = true
+		end
+	end
+
+	for _, n in grid.cache[b] or {} do
+		if setA[n] and not placed[n] then
+			return n
+		end
+	end
+
+	return nil
+end
+
+local function singleUnplacedNeighbor(node, placed)
+	local found = nil
+	local count = 0
+
+	for _, n in grid.cache[node] or {} do
+		if not placed[n] then
+			found = n
+			count += 1
+		end
+	end
+
+	if count == 1 then
+		return found
+	end
+	return nil
+end
+
+function grid.solve()
+	local totalNodes = 0
+	for _ in grid.cache do
+		totalNodes += 1
+	end
+
+	local r = math.sqrt(totalNodes)
+	assert(r % 1 == 0, `Expected square grid, got {totalNodes} nodes`)
+	local size = math.floor(r)
+
+	local corners = {}
+	for node, neighbors in grid.cache do
+		if #neighbors == 2 then
+			table.insert(corners, node)
+		end
+	end
+	table.sort(corners)
+
+	assert(#corners >= 4, `Expected at least 4 corners, found {#corners}`)
+
+	local startCorner = corners[1]
+	local startNeighbors = grid.cache[startCorner]
+	assert(#startNeighbors == 2, `Corner {startCorner} expected 2 neighbors, got {#startNeighbors}`)
+
+	local matrix = {}
+	local placed = {}
+	for y = 1, size do
+		matrix[y] = table.create(size, nil)
+	end
+
+	local function setCell(y, x, val)
+		assert(y >= 1 and y <= size and x >= 1 and x <= size, `Out of bounds: ({x}, {y})`)
+		assert(matrix[y][x] == nil, `Cell ({x}, {y}) already occupied`)
+		assert(not placed[val], `Node {val} already placed`)
+		matrix[y][x] = val
+		placed[val] = true
+	end
+
+	setCell(1, 1, startCorner)
+	setCell(1, 2, startNeighbors[1])
+	setCell(2, 1, startNeighbors[2])
+
+	local placedCount = 3
+	while placedCount < totalNodes do
+		local progressed = false
+
+		for y = 1, size do
+			for x = 1, size do
+				if matrix[y][x] ~= nil then
+					continue
+				end
+
+				if y > 1 and x > 1 and matrix[y - 1][x] and matrix[y][x - 1] then
+					local cand = sharedUnplacedNeighbor(matrix[y - 1][x], matrix[y][x - 1], placed)
+					if cand then
+						setCell(y, x, cand)
+						placedCount += 1
+						progressed = true
+					end
+				end
+
+				if not matrix[1][x] and x > 2 and matrix[1][x - 1] then
+					local cand = singleUnplacedNeighbor(matrix[1][x - 1], placed)
+					if cand then
+						setCell(1, x, cand)
+						placedCount += 1
+						progressed = true
+					end
+				end
+
+				if not matrix[y][1] and y > 2 and matrix[y - 1][1] then
+					local cand = singleUnplacedNeighbor(matrix[y - 1][1], placed)
+					if cand then
+						setCell(y, 1, cand)
+						placedCount += 1
+						progressed = true
+					end
+				end
+			end
+		end
+
+		if not progressed then
+			print(`[ERROR] Stalled at {placedCount}/{totalNodes} placed nodes`)
+			for py = 1, size do
+				local rowStr = {}
+				for px = 1, size do
+					table.insert(rowStr, matrix[py][px] and tostring(matrix[py][px]) or ".")
+				end
+				print(table.concat(rowStr, " "))
+			end
+			return
+		end
+	end
+
+	local center = math.floor(size / 2) + 1
+	return matrix[center][center]
+end
+
+for _, line in input:lines() do
+	local trimmed = string.gsub(line, "%s+", "")
+	if trimmed == "" then
+		continue
+	end
+
+	local parts = string.split(trimmed, "-")
+	local a = tonumber(parts[1])
+	assert(a, `Invalid source node: {parts[1]}`)
+
+	for _, rawTarget in string.split(parts[2], ",") do
+		local b = tonumber(rawTarget)
+		assert(b, `Invalid target node: {rawTarget}`)
+		grid.connect(a, b)
+	end
+end
+
+
+--[[
+local example = fs.read("example.txt")
+example = string.split(example, "\n")
+for _, x in example do
+    print(x)
+    if string.gsub(x, " ", "") == "" then continue end
+    local a, b = table.unpack(string.split(x, "-"))
+    grid.connect(a, table.unpack(string.split(b, ",")))
+end
+]]
+
+
+--[[
+7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3
+]]--
+
+
+--[[
+grid.connect(7, 8)
+grid.connect(6, 9, 8)
+grid.connect(1, 4, 6)
+grid.connect(5, 7, 6, 2)
+grid.connect(9, 2, 4)
+grid.connect(3, 1)
+grid.connect(8, 3)
+]]
+
+return grid.solve()
