@@ -152,7 +152,40 @@ function grid.solve()
 	end
 
 	local center = math.floor(size / 2) + 1
-	return matrix[center][center]
+
+	--p2
+	local positions = {}
+	for y = 1, size do
+		for x = 1, size do
+			positions[matrix[y][x]] = { x = x, y = y }
+		end
+	end
+	local anchors = {
+		[1] = { x = 47, y = 30 },
+		[2] = { x = 29, y = 59 },
+		[3] = { x = 56, y = 35 },
+	}
+	local p1 = positions[1]
+	local p2 = positions[2]
+	local p3 = positions[3]
+	assert(p1 and p2 and p3, "Missing anchor nodes")
+	local dx2, dy2 = p2.x - p1.x, p2.y - p1.y
+	local dx3, dy3 = p3.x - p1.x, p3.y - p1.y
+	local determinant = dx2 * dy3 - dy2 * dx3
+	assert(determinant ~= 0, "Anchor nodes are collinear")
+	local wx2 = anchors[2].x - anchors[1].x
+	local wy2 = anchors[2].y - anchors[1].y
+	local wx3 = anchors[3].x - anchors[1].x
+	local wy3 = anchors[3].y - anchors[1].y
+	local target = positions[2026]
+	assert(target, "Node 2026 not found")
+	local tx, ty = target.x - p1.x, target.y - p1.y
+	local a = (tx * dy3 - ty * dx3) / determinant
+	local b = (dx2 * ty - dy2 * tx) / determinant
+	local worldX = anchors[1].x + a * wx2 + b * wx3
+	local worldY = anchors[1].y + a * wy2 + b * wy3
+
+	return {matrix[center][center], `{worldX}, {worldY}`}
 end
 
 for _, line in input:lines() do
