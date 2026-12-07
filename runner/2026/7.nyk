@@ -2,46 +2,113 @@
 local aoc = require("@pkg/janis/aoc")
 local input = aoc.input(7, 2026)
 
-local known = {}
-local left = {}
+-- partly based on geeksforgeeks gaussian elimination cuz some dude on reddit said so :heart:
+-- https://www.geeksforgeeks.org/dsa/gaussian-elimination/
 
--- cache the known ones
-for _, x in input:lines() do
-    local y = string.split(x, " ")
-    if y[3] == "at" then
-        local z = string.split(y[4], ",")
-        known[y[1]] = {int(z[1]), int(z[2])}
-        continue
-    end
-    table.insert(left, x)
+local vars = {}
+local varIdx = {}
+local function getVar(name)
+	if not varIdx[name] then
+		table.insert(vars, name)
+		varIdx[name] = #vars
+	end
+	return varIdx[name]
 end
 
--- calculate others
-while not known["SHOVEL"] do
-    for coolIndex, x in left do
-        local y = string.split(x, " ")
-        if y[3] == "between" then
-            local _a, _b = y[4], y[6]
-            local a, b = known[_a], known[_b]
-            if not a or not b then continue end
-            local middle = {}
-            for i = 1, 2 do
-                middle[i] = int((a[i] + b[i]) / 2)
-            end
-            known[y[1]] = middle
-            table.remove(left, coolIndex)
-        elseif y[4] == "from" then
-            if not known[y[5]] then continue end
-            local z = string.split(y[3], ",")
-            local a = known[y[5]]
-            local c = {a[1], a[2]}
-            for i, j in z do
-                c[i] += int(j)
-            end
-            known[y[1]] = c
-            table.remove(left, coolIndex)
-        end
-    end
+local eqsX = {}
+local eqsY = {}
+
+local function addEq(coeffs, rhsX, rhsY)
+	local rowX, rowY = {}, {}
+	for idx, val in coeffs do
+		rowX[idx] = val
+		rowY[idx] = val
+	end
+	rowX.rhs = rhsX
+	rowY.rhs = rhsY
+	table.insert(eqsX, rowX)
+	table.insert(eqsY, rowY)
 end
 
-return table.concat(known["SHOVEL"], ",")
+for _, line in input:lines() do
+	local y = string.split(line, " ")
+	if y[3] == "at" then
+		local z = string.split(y[4], ",")
+		local a = getVar(y[1])
+		addEq({ [a] = 1 }, int(z[1]), int(z[2]))
+	elseif y[3] == "between" then
+		-- a is midpoint of b and c -> 2a - b - c = 0
+		local a, b, c = getVar(y[1]), getVar(y[4]), getVar(y[6])
+		local coeffs = {}
+		coeffs[a] = (coeffs[a] or 0) + 2
+		coeffs[b] = (coeffs[b] or 0) - 1
+		coeffs[c] = (coeffs[c] or 0) - 1
+		addEq(coeffs, 0, 0)
+	elseif y[4] == "from" then
+		local a, b = getVar(y[1]), getVar(y[5])
+		local z = string.split(y[3], ",")
+		local coeffs = {}
+		coeffs[a] = (coeffs[a] or 0) + 1
+		coeffs[b] = (coeffs[b] or 0) - 1
+		addEq(coeffs, int(z[1]), int(z[2]))
+	end
+end
+
+local function solve(eqs, numVars)
+	local m = #eqs
+	local pivotRow = 1
+	local pivots = {}
+
+	for col = 1, numVars do
+		local sel = nil
+		for r = pivotRow, m do
+			if math.abs(eqs[r][col] or 0) > 1e-6 then
+				sel = r
+				break
+			end
+		end
+		if not sel then
+			continue
+		end
+
+		eqs[pivotRow], eqs[sel] = eqs[sel], eqs[pivotRow]
+		local div = eqs[pivotRow][col]
+		for c, val in eqs[pivotRow] do
+			if c ~= "rhs" then
+				eqs[pivotRow][c] = val / div
+			end
+		end
+		eqs[pivotRow].rhs /= div
+
+		for r = 1, m do
+			if r ~= pivotRow and math.abs(eqs[r][col] or 0) > 1e-6 then
+				local factor = eqs[r][col]
+				for c, val in eqs[pivotRow] do
+					if c ~= "rhs" then
+						eqs[r][c] = (eqs[r][c] or 0) - factor * val
+					end
+				end
+				eqs[r].rhs -= factor * eqs[pivotRow].rhs
+			end
+		end
+
+		pivots[col] = pivotRow
+		pivotRow += 1
+		if pivotRow > m then
+			break
+		end
+	end
+
+	local res = {}
+	for col, r in pivots do
+		res[vars[col]] = math.round(eqs[r].rhs)
+	end
+	return res
+end
+
+local solX = solve(eqsX, #vars)
+local solY = solve(eqsY, #vars)
+
+local p1 = solX.SHOVEL .. "," .. solY.SHOVEL
+local p2 = solX.X .. "," .. solY.X
+return { p1, p2 }
