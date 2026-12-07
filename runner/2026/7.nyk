@@ -1,0 +1,47 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(7, 2026)
+
+local known = {}
+local left = {}
+
+-- cache the known ones
+for _, x in input:lines() do
+    local y = string.split(x, " ")
+    if y[3] == "at" then
+        local z = string.split(y[4], ",")
+        known[y[1]] = {int(z[1]), int(z[2])}
+        continue
+    end
+    table.insert(left, x)
+end
+
+-- calculate others
+while not known["SHOVEL"] do
+    for coolIndex, x in left do
+        local y = string.split(x, " ")
+        if y[3] == "between" then
+            local _a, _b = y[4], y[6]
+            local a, b = known[_a], known[_b]
+            if not a or not b then continue end
+            local middle = {}
+            for i = 1, 2 do
+                middle[i] = int((a[i] + b[i]) / 2)
+            end
+            known[y[1]] = middle
+            table.remove(left, coolIndex)
+        elseif y[4] == "from" then
+            if not known[y[5]] then continue end
+            local z = string.split(y[3], ",")
+            local a = known[y[5]]
+            local c = {a[1], a[2]}
+            for i, j in z do
+                c[i] += int(j)
+            end
+            known[y[1]] = c
+            table.remove(left, coolIndex)
+        end
+    end
+end
+
+return table.concat(known["SHOVEL"], ",")
