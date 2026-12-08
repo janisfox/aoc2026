@@ -1,0 +1,28 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(8, 2026)
+
+-- interpreter
+local formatted = input:lines()
+local seed, start, length
+for _, x in input:lines() do
+    if string.startswith(x, "Seed") then
+        seed = string.sub(x, 7)
+    elseif string.find(x, "start") then
+        start = int(string.sub(x, 17))
+    else
+        length = int(string.sub(x, 18))
+    end
+end
+
+-- build seed
+local extended, step = seed, 1
+while #extended < (start+length) do
+    step++
+    local x = string.sub(extended, step-1, step*2-3)
+    extended = extended .. string.reverse(x)
+end
+
+-- subtract start and end
+local solution = string.sub(extended, start, start+length-1)
+return solution
