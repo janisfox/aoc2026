@@ -3,7 +3,6 @@ local aoc = require("@pkg/janis/aoc")
 local input = aoc.input(8, 2026)
 
 -- interpreter
-local formatted = input:lines()
 local seed, start, length
 for _, x in input:lines() do
     if string.startswith(x, "Seed") then
@@ -15,14 +14,32 @@ for _, x in input:lines() do
     end
 end
 
--- build seed
-local extended, step = seed, 1
-while #extended < (start+length) do
-    step++
-    local x = string.sub(extended, step-1, step*2-3)
-    extended = extended .. string.reverse(x)
+local function lenAfter(n: int): int
+    return #seed + n * (n - 1) // 2
 end
 
--- subtract start and end
-local solution = string.sub(extended, start, start+length-1)
-return solution
+local function chunkOf(p: int): int
+    local s = int(math.ceil((1 + math.sqrt(1 + 8 * (p - #seed))) / 2))
+    while lenAfter(s) < p do s += 1 end
+    while s > 2 and lenAfter(s - 1) >= p do s -= 1 end
+    return s
+end
+
+local function charAt(p: int): string
+    while p > #seed do
+        local s = chunkOf(p)
+        local k = p - lenAfter(s - 1)
+        p = 2 * s - 2 - k
+    end
+    return string.sub(seed, p, p)
+end
+
+local function solve(a: int): string
+    local out = table.create(length)
+    for i = 0, length - 1 do
+        out[i + 1] = charAt(a + i)
+    end
+    return table.concat(out)
+end
+
+return { solve(start), solve(start + 1e14) }
