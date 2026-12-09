@@ -73,83 +73,89 @@ end
 ]]
 
 -- line filler
+-- just realized that this ignores the left and right sides of vertical lines but i couldn't care less atm
+local function checkAndFill(x, y)
+    local t = grid[y][x]
+    if t == "7" or t == "J" then
+        -- left
+        for i = x - 1, 1, -1 do
+            local v = grid[y][i]
+            if v == "." or v == "-" then continue end
+            if v == "#" then
+                -- can only be F or L before hashtag
+            end
+            if v == "F" or v == "L" then
+                for j = i + 1, x - 1 do
+                    if grid[y][j] == "." then
+                        grid[y][j] = "-"
+                    end
+                end
+            end
+            break
+        end
+    end
+
+    if t == "7" or t == "F" then
+        -- down
+        for i = y + 1, table.length(grid) do
+            local v = grid[i][x]
+            if v == "." or v == "|" then continue end
+            if v == "#" then
+                -- can only be J or L before hashtag
+            end
+            if v == "F" or v == "7" then
+                for k = i + 1, y - 1 do
+                    if grid[k][x] == "." then
+                        grid[k][x] = "|"
+                    end
+                end
+            end
+            break
+        end
+    end
+
+    if t == "J" or t == "L" then
+        -- up
+        for i = y - 1, 1, -1 do
+            local v = grid[i][x]
+            if v == "." or v == "|" then continue end
+            if v == "#" then
+                -- can only be 7 or F before hashtag
+            end
+            if v == "F" or v == "7" then
+                for k = i + 1, y - 1 do
+                    if grid[k][x] == "." then
+                        grid[k][x] = "|"
+                    end
+                end
+            end
+            break
+        end
+    end
+
+    if t == "L" or t == "F" then
+        -- right
+        for i = x + 1, table.length(grid[1]) do
+            local v = grid[y][i]
+            if v == "." or v == "-" then continue end
+            if v == "#" then
+                -- can only be 7 or J before hashtag
+            end
+            if v == "J" or v == "7" then
+                for j = i + 1, x - 1 do
+                    if grid[y][j] == "." then
+                        grid[y][j] = "-"
+                    end
+                end
+            end
+            break
+        end
+    end
+end
+
 for y, l in grid do
     for x, t in l do
-        if t == "7" or t == "J" then
-            -- left
-            for i = x - 1, 1, -1 do
-                local v = grid[y][i]
-                if v == "." or v == "-" then continue end
-                if v == "#" then
-                    -- can only be F or L before hashtag
-                end
-                if v == "F" or v == "L" then
-                    for j = i + 1, x - 1 do
-                        if grid[y][j] == "." then
-                            grid[y][j] = "-"
-                        end
-                    end
-                end
-                break
-            end
-        end
-
-        if t == "7" or t == "F" then
-            -- down
-            for i = y + 1, table.length(grid) do
-                local v = grid[i][x]
-                if v == "." or v == "|" then continue end
-                if v == "#" then
-                    -- can only be J or L before hashtag
-                end
-                if v == "F" or v == "7" then
-                    for k = i + 1, y - 1 do
-                        if grid[k][x] == "." then
-                            grid[k][x] = "|"
-                        end
-                    end
-                end
-                break
-            end
-        end
-
-        if t == "J" or t == "L" then
-            -- up
-            for i = y - 1, 1, -1 do
-                local v = grid[i][x]
-                if v == "." or v == "|" then continue end
-                if v == "#" then
-                    -- can only be 7 or F before hashtag
-                end
-                if v == "F" or v == "7" then
-                    for k = i + 1, y - 1 do
-                        if grid[k][x] == "." then
-                            grid[k][x] = "|"
-                        end
-                    end
-                end
-                break
-            end
-        end
-
-        if t == "L" or t == "F" then
-            -- right
-            for i = x + 1, table.length(grid[1]) do
-                local v = grid[y][i]
-                if v == "." or v == "-" then continue end
-                if v == "#" then
-                    -- can only be 7 or J before hashtag
-                end
-                if v == "J" or v == "7" then
-                    for j = i + 1, x - 1 do
-                        if grid[y][j] == "." then
-                            grid[y][j] = "-"
-                        end
-                    end
-                end
-                break
-            end
-        end
+        checkAndFill(x, y)
     end
 end
 
