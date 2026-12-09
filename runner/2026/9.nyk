@@ -79,7 +79,10 @@ for y, l in grid do
             -- left
             for i = x - 1, 1, -1 do
                 local v = grid[y][i]
-                if v == "." or v == "-" or v == "#" then continue end
+                if v == "." or v == "-" then continue end
+                if v == "#" then
+                    -- can only be F or L before hashtag
+                end
                 if v == "F" or v == "L" then
                     for j = i + 1, x - 1 do
                         if grid[y][j] == "." then
@@ -92,10 +95,13 @@ for y, l in grid do
         end
 
         if t == "7" or t == "F" then
-            -- up
+            -- down
             for i = y + 1, table.length(grid) do
                 local v = grid[i][x]
-                if v == "." or v == "|" or v == "#" then continue end
+                if v == "." or v == "|" then continue end
+                if v == "#" then
+                    -- can only be J or L before hashtag
+                end
                 if v == "F" or v == "7" then
                     for k = i + 1, y - 1 do
                         if grid[k][x] == "." then
@@ -108,10 +114,13 @@ for y, l in grid do
         end
 
         if t == "J" or t == "L" then
-            -- down
+            -- up
             for i = y - 1, 1, -1 do
                 local v = grid[i][x]
-                if v == "." or v == "|" or v == "#" then continue end
+                if v == "." or v == "|" then continue end
+                if v == "#" then
+                    -- can only be 7 or F before hashtag
+                end
                 if v == "F" or v == "7" then
                     for k = i + 1, y - 1 do
                         if grid[k][x] == "." then
@@ -127,7 +136,10 @@ for y, l in grid do
             -- right
             for i = x + 1, table.length(grid[1]) do
                 local v = grid[y][i]
-                if v == "." or v == "-" or v == "#" then continue end
+                if v == "." or v == "-" then continue end
+                if v == "#" then
+                    -- can only be 7 or J before hashtag
+                end
                 if v == "J" or v == "7" then
                     for j = i + 1, x - 1 do
                         if grid[y][j] == "." then
