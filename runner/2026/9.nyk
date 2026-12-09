@@ -1,0 +1,173 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(9, 2026)
+
+-- filler
+
+--[[
+..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........
+]]--
+
+local grid: {[int] = {[int]: string}} = {}
+
+for y, l in input:lines() do
+    for x, t in string.split(l, "") do
+        if type(grid[y]) ~= "table" then
+            grid[y] = {}
+        end
+        grid[y][x] = t
+    end
+end
+
+-- as we know, the corners are always F 7 and L J
+grid[1][1] = "F"
+grid[1][table.length(grid)] = "L"
+grid[table.length(grid[1])][1] = "7"
+grid[table.length(grid[1])][table.length(grid)] = "J"
+
+-- bro i dont know myself anymore what this does
+--[[
+-- BASE SEARCH fill out the missing L F J 7
+for y, l in grid do
+    for x, t in l do
+        if t == "7" then
+            local solved = {l = false, b = false}
+
+            -- check if left is solved
+            for i = 1, x-1 do
+                if table.find({"-", "F", "L", "#"}, grid[y][x-i]) then
+                    solved.l = true
+                    break
+                end
+            end
+            -- check if bottom is solved
+            for i = y+1, table.length(grid) do
+                if table.find({"|", "J", "L", "#"}, grid[i][x]) then
+                    solved.b = true
+                    break
+                end
+            end
+
+            -- solve them if they aren't solved yet
+            if not solved.l then
+                for i = 1, x-1 do
+                    for j = y+1, table.length(grid) do
+                        if grid[i][j] == "|" then
+
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+]]
+
+-- line filler
+for y, l in grid do
+    for x, t in l do
+        if t == "7" or t == "J" then
+            -- left
+            for i = x - 1, 1, -1 do
+                local v = grid[y][i]
+                if v == "." or v == "-" or v == "#" then continue end
+                if v == "F" or v == "L" then
+                    for j = i + 1, x - 1 do
+                        if grid[y][j] == "." then
+                            grid[y][j] = "-"
+                        end
+                    end
+                end
+                break
+            end
+        end
+
+        if t == "7" or t == "F" then
+            -- up
+            for i = y + 1, table.length(grid) do
+                local v = grid[i][x]
+                if v == "." or v == "|" or v == "#" then continue end
+                if v == "F" or v == "7" then
+                    for k = i + 1, y - 1 do
+                        if grid[k][x] == "." then
+                            grid[k][x] = "|"
+                        end
+                    end
+                end
+                break
+            end
+        end
+
+        if t == "J" or t == "L" then
+            -- down
+            for i = y - 1, 1, -1 do
+                local v = grid[i][x]
+                if v == "." or v == "|" or v == "#" then continue end
+                if v == "F" or v == "7" then
+                    for k = i + 1, y - 1 do
+                        if grid[k][x] == "." then
+                            grid[k][x] = "|"
+                        end
+                    end
+                end
+                break
+            end
+        end
+
+        if t == "L" or t == "F" then
+            -- right
+            for i = x + 1, table.length(grid[1]) do
+                local v = grid[y][i]
+                if v == "." or v == "-" or v == "#" then continue end
+                if v == "J" or v == "7" then
+                    for j = i + 1, x - 1 do
+                        if grid[y][j] == "." then
+                            grid[y][j] = "-"
+                        end
+                    end
+                end
+                break
+            end
+        end
+    end
+end
+
+-- print complete
+local _gr = {}
+for x, y in grid do
+    _gr[x] = table.concat(y)
+end
+print(table.concat(_gr, "\n"))
+
+-- maths or sum bs
+-- -------------------------------------
+local printTime = {
+    ["|"] = 2,
+    ["-"] = 3,
+    F = 5,
+    ["7"] = 7,
+    L = 11,
+    J = 13
+}
+
+local sum = 0
+
+for l, x in grid do
+    for i, y in x do
+        if printTime[y] and type(printTime[y]) == "number" then
+            local posFactor = 1 + l + 1000 * i
+            sum += (printTime[y] * posFactor)
+        end
+    end
+end
+
+return sum
