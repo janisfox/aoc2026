@@ -6,4 +6,5 @@ entry = "init.nyk"
 [dependencies]
 "@janis/aoc" = "^0.1.0"
 "@janis/cli" = "^0.1.0"
+"@janis/heap" = "^0.1.0"
 

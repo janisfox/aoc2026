@@ -1,0 +1,51 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local cbs = require("util/cbs")
+local input = aoc.input(10, 2026)
+
+local function parse(maze: string)
+    -- first put each character into an .y.x table
+    local grid = {}
+    for y, l in string.split(maze, "\n") do
+        grid[y] = {}
+        for x, t in string.split(l, "") do
+            if t ~= " " then
+                grid[y][x] = t
+            end
+        end
+    end
+
+    -- then parse into a {0,1,..} maze and also seperate goals, etc.
+    local parsed = {
+        maze = {},
+        starts = {},
+        goals = {}
+    }
+
+    for y, o in grid do
+        parsed.maze[y] = {}
+        for x, t in o do
+            parsed.maze[y][x] = t == "#" and 1 or 0
+            if t == "@" then
+                table.insert(parsed.starts, {y, x})
+            elseif t == "S" then
+                table.insert(parsed.goals, {y, x})
+            end
+        end
+    end
+
+    -- now perform a CBS solve
+    return cbs.totalSteps(parsed.maze, parsed.starts, parsed.goals, 2000)
+end
+
+local sum
+local step = 0
+local mazes = string.split(input.text, "\n\n")
+print("this might take a few seconds!")
+for _, x in mazes do
+    step++
+    print(`calculating {step}/{table.length(mazes)}..`)
+    local y = parse(x)
+    sum = sum and sum*y or y
+end
+return sum

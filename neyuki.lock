@@ -13,3 +13,9 @@ version = "0.1.0"
 checksum = "72c682c63516e0baf852299bcc809f50fbfefc45d001b3d157ca8749511085d7"
 dependencies = []
 
+[[package]]
+name = "@janis/heap"
+version = "0.1.0"
+checksum = "65a558beb907c575f6d97cd11030386caf12cbca40ef5a1380584315d353f8ff"
+dependencies = []
+

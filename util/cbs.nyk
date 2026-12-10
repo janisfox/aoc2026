@@ -1,0 +1,215 @@
+-- util/cbs.nyk
+-- Conflict-Based Search (CBS) with Space-Time A* for 2D grid mazes.
+-- Rewritten to neyuki from a GitHub project i found online
+
+local MinMaxHeap = require("@pkg/janis/heap")
+
+local M = {}
+
+local function cmp_f(a, b)
+    if a.f ~= b.f then
+        return a.f < b.f
+    end
+    return (a.t or 0) < (b.t or 0)
+end
+
+local function state_key(r, c, t)
+    return r .. "," .. c .. "@" .. t
+end
+
+local function constraint_key(con)
+    if con.prev_r then
+        return con.agent .. ":" .. con.t .. ":" .. con.prev_r .. "," .. con.prev_c .. "->" .. con.r .. "," .. con.c
+    end
+    return con.agent .. ":" .. con.t .. ":" .. con.r .. "," .. con.c
+end
+
+local function in_bounds_and_open(grid, r, c)
+    local rows = #grid
+    if rows == 0 then return false end
+    local cols = #grid[1]
+    return r >= 1 and r <= rows and c >= 1 and c <= cols and grid[r][c] == 0
+end
+
+local function manhattan(r1, c1, r2, c2)
+    return math.abs(r1 - r2) + math.abs(c1 - c2)
+end
+
+local function space_time_astar(grid, start, goal, agent, constraints, max_time)
+    max_time = max_time or 200
+    local sr, sc = start[1], start[2]
+    local gr, gc = goal[1], goal[2]
+
+    local forbidden_v, forbidden_e = {}, {}
+    local latest_goal_con_t = -1
+
+    for _, con in pairs(constraints) do
+        if con.agent == agent then
+            if con.prev_r then
+                forbidden_e[con.prev_r .. "," .. con.prev_c .. "->" .. con.r .. "," .. con.c .. "@" .. con.t] = true
+            else
+                forbidden_v[state_key(con.r, con.c, con.t)] = true
+                if con.r == gr and con.c == gc and con.t > latest_goal_con_t then
+                    latest_goal_con_t = con.t
+                end
+            end
+        end
+    end
+
+    local skey = state_key(sr, sc, 0)
+    if forbidden_v[skey] then return nil end
+
+    local open = MinMaxHeap.new(cmp_f)
+    local g_score = { [skey] = 0 }
+    local came_from = {}
+    local states = { [skey] = { sr, sc, 0 } }
+
+    open:push({ f = manhattan(sr, sc, gr, gc), t = 0, key = skey })
+    local moves = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { 0, 0 } }
+
+    while not open:isEmpty() do
+        local curr_key = open:popMin().key
+        local curr = states[curr_key]
+        local r, c, t = curr[1], curr[2], curr[3]
+
+        if t <= g_score[curr_key] then
+            if r == gr and c == gc and t > latest_goal_con_t then
+                local path = {}
+                local k = curr_key
+                while k do
+                    path[#path + 1] = states[k]
+                    k = came_from[k]
+                end
+                for i = 1, math.floor(#path / 2) do
+                    path[i], path[#path - i + 1] = path[#path - i + 1], path[i]
+                end
+                return path
+            end
+
+            if t < max_time then
+                local nt = t + 1
+                for _, mv in ipairs(moves) do
+                    local nr, nc = r + mv[1], c + mv[2]
+                    if in_bounds_and_open(grid, nr, nc) then
+                        local nkey = state_key(nr, nc, nt)
+                        local ekey = r .. "," .. c .. "->" .. nr .. "," .. nc .. "@" .. t
+                        if not forbidden_v[nkey] and not forbidden_e[ekey] then
+                            local tg = t + 1
+                            if tg < (g_score[nkey] or math.huge) then
+                                g_score[nkey] = tg
+                                came_from[nkey] = curr_key
+                                states[nkey] = { nr, nc, nt }
+                                open:push({
+                                    f = tg + manhattan(nr, nc, gr, gc),
+                                    t = nt,
+                                    key = nkey,
+                                })
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return nil
+end
+
+local function pos_at(path, t)
+    local p = path[math.min(t + 1, #path)]
+    return p[1], p[2]
+end
+
+local function find_conflict(sol, n)
+    local horizon = 0
+    for a = 1, n do
+        if #sol[a] > horizon then horizon = #sol[a] end
+    end
+
+    for t = 0, horizon - 1 do
+        for a = 1, n do
+            local ar, ac = pos_at(sol[a], t)
+            local anr, anc = pos_at(sol[a], t + 1)
+            for b = a + 1, n do
+                local br, bc = pos_at(sol[b], t)
+                local bnr, bnc = pos_at(sol[b], t + 1)
+
+                if ar == br and ac == bc then
+                    return { type = "v", a = a, b = b, t = t, r = ar, c = ac }
+                end
+                if ar == bnr and ac == bnc and br == anr and bc == anc then
+                    return {
+                        type = "e", a = a, b = b, t = t,
+                        ar = ar, ac = ac, anr = anr, anc = anc,
+                        br = br, bc = bc, bnr = bnr, bnc = bnc,
+                    }
+                end
+            end
+        end
+    end
+    return nil
+end
+
+-- Finds conflict-free paths for all agents.
+-- Returns solution table { [agent] = { {r, c, t}, ... } } and total_steps, or nil.
+function M.solve(grid, starts, goals, max_time)
+    local n = #starts
+    local root_sol = {}
+    local root_cost = 0
+
+    for a = 1, n do
+        local p = space_time_astar(grid, starts[a], goals[a], a, {}, max_time)
+        if not p then return nil end
+        root_sol[a] = p
+        root_cost = root_cost + (#p - 1)
+    end
+
+    local open = MinMaxHeap.new(cmp_f)
+    open:push({ f = root_cost, t = 0, sol = root_sol, cons = {} })
+
+    while not open:isEmpty() do
+        local curr = open:popMin()
+        local conflict = find_conflict(curr.sol, n)
+        if not conflict then
+            return curr.sol, curr.f
+        end
+
+        local branches = conflict.type == "v"
+            and {
+                { agent = conflict.a, t = conflict.t, r = conflict.r, c = conflict.c },
+                { agent = conflict.b, t = conflict.t, r = conflict.r, c = conflict.c },
+            }
+            or {
+                { agent = conflict.a, t = conflict.t, prev_r = conflict.ar, prev_c = conflict.ac, r = conflict.anr, c = conflict.anc },
+                { agent = conflict.b, t = conflict.t, prev_r = conflict.br, prev_c = conflict.bc, r = conflict.bnr, c = conflict.bnc },
+            }
+
+        for _, con in ipairs(branches) do
+            local next_cons = {}
+            for k, v in pairs(curr.cons) do next_cons[k] = v end
+            next_cons[constraint_key(con)] = con
+
+            local target = con.agent
+            local new_path = space_time_astar(grid, starts[target], goals[target], target, next_cons, max_time)
+            if new_path then
+                local next_sol = {}
+                local cost = 0
+                for a = 1, n do
+                    next_sol[a] = (a == target) and new_path or curr.sol[a]
+                    cost = cost + (#next_sol[a] - 1)
+                end
+                open:push({ f = cost, t = 0, sol = next_sol, cons = next_cons })
+            end
+        end
+    end
+
+    return nil
+end
+
+-- Returns only the exact minimum total steps across all robots (or nil if impossible).
+function M.totalSteps(grid, starts, goals, max_time)
+    local _, steps = M.solve(grid, starts, goals, max_time)
+    return steps
+end
+
+return M
