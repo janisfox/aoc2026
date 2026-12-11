@@ -1,0 +1,66 @@
+--!importall
+local aoc = require("@pkg/janis/aoc")
+local input = aoc.input(11, 2026)
+
+local function calc(instr: {string}, start: int)
+    local acc = start
+    for _, x in instr do
+        x = x:sub(7)
+        local mop, cond = table.unpack(x:split(" if "))
+        if cond then
+            local a, op, b = table.unpack(cond:split(" "))
+            local s, r = try(int, a)
+            local num: int
+            if s then
+                num = r
+            else
+                num = int(b)
+            end
+
+            local fulfills = false
+
+            if op == ">" then
+                fulfills = acc > num
+            elseif op == "<" then
+                fulfills = acc < num
+            end
+            if not fulfills then continue end
+        end
+
+        local a, op, b = table.unpack(mop:split(" "))
+        local s, r = try(int, a)
+        local num: int
+        local order: 1|2 = s and 1 or 2
+        if s then
+            num = r
+        else
+            num = int(b)
+        end
+
+        if op == "+" then
+            acc += num
+        elseif op == "-" then
+            if order == 2 then
+                acc -= num
+            else
+                acc = num - acc
+            end
+        end
+    end
+    return acc
+end
+
+print("example passes:", calc(string.split([[acc = acc + 48 if acc < 460
+acc = 1538 - acc
+acc = 2109 - acc if acc > 1055
+acc = acc + 513
+acc = acc + -8 if acc > 1554
+acc = 3937 - acc
+acc = 4773 - acc if acc > 2385
+acc = acc + 1 if acc > 2380
+acc = 4765 - acc if acc < 2382
+acc = acc + -1 if acc < 2384
+acc = 4769 - acc if acc < 2385
+acc = acc + -359]], "\n"), 2026) == 3545)
+
+return calc(input:lines(), 2026)
